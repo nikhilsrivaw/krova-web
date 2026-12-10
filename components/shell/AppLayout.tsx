@@ -156,6 +156,7 @@ export function AppLayout({
         capabilities={profile?.capabilities || []}
         role={profile?.role ?? null}
         lockedFeatures={profile?.locked_features ?? []}
+        memoryAi={profile?.memory_ai !== false}
         autonomy={autonomy}
         onAutonomyClick={() => { navigation.close(); setIsCommandOpen(true); }}
       />

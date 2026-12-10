@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Radar, Bug, Sparkles, MessageSquareWarning, TrendingDown, Heart, Check, Activity, Clock, FileWarning, ReceiptIndianRupee, TriangleAlert, Github, Video, Tag, Swords, PhoneOff, PhoneMissed, Zap, ShieldCheck } from "lucide-react";
 import { AppLayout } from "@/components/shell/AppLayout";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -112,6 +113,7 @@ export default function SignalsPage() {
   const [customers, setCustomers] = useState<CustomerSummary[]>([]);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
   const [memoryAi, setMemoryAi] = useState(true);
+  const router = useRouter();
   const [kindFilter, setKindFilter] = useState<SignalKind | "all">("all");
   const [severityFilter, setSeverityFilter] = useState<SignalSeverity | "all">("all");
   const [isLoading, setIsLoading] = useState(true);
@@ -134,6 +136,8 @@ export default function SignalsPage() {
     if (profileRes.status === "fulfilled") {
       setCapabilities(profileRes.value.capabilities || []);
       setMemoryAi(profileRes.value.memory_ai !== false);
+      // Signals is off the menu while the customer-memory AI is off; an old link lands on the dashboard.
+      if (profileRes.value.memory_ai === false) router.replace("/dashboard");
     }
 
     // Only the first two matter for the page's own error banner - a failed

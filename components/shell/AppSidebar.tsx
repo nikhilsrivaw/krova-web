@@ -67,6 +67,8 @@ interface SidebarProps {
   role?: "owner" | "admin" | "agent" | null;
   /** What the plan leaves out (shared/billing/features.py) - shown with a lock, opening Billing. */
   lockedFeatures?: string[];
+  /** False when the backend's customer-memory AI is off (/auth/me memory_ai) - Signals is then left out. */
+  memoryAi?: boolean;
   autonomy?: AutonomyLevel;
   onAutonomyClick?: () => void;
 }
@@ -87,6 +89,7 @@ export function AppSidebar({
   capabilities = [],
   role = null,
   lockedFeatures = [],
+  memoryAi = true,
   autonomy = "draft",
   onAutonomyClick,
 }: SidebarProps) {
@@ -433,6 +436,7 @@ export function AppSidebar({
   const plan = usePlan();
   const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => {
     if (item.requiresRole && !(role && item.requiresRole.includes(role as "owner" | "admin"))) return false;
+    if (!memoryAi && item.href === "/signals") return false;
     if (!item.requiresCapability) return true;
     const required = Array.isArray(item.requiresCapability) ? item.requiresCapability : [item.requiresCapability];
     return required.some((cap) => capabilities.includes(cap));
