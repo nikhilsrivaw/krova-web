@@ -29,6 +29,18 @@ const STATUS_VARIANT: Record<CallCampaign["status"], "emerald" | "amber" | "rose
   failed: "rose",
 };
 
+/**
+ * The typed list, one entry per line. A line with a name ("Rahul, 98765 43210") stays whole so the name reaches the
+ * message; a line of numbers only may still hold several, split by commas or semicolons, as before.
+ */
+function numberLines(raw: string): string[] {
+  return raw
+    .split(/\n+/)
+    .flatMap((line) => (/[A-Za-z\u0900-\u097F]/.test(line) ? [line] : parseNumberList(line)))
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 export function CallCampaignsTab() {
   const [audiences, setAudiences] = useState<AudienceSegment[]>([]);
   const [pastCampaigns, setPastCampaigns] = useState<CallCampaign[]>([]);
@@ -40,6 +52,11 @@ export function CallCampaignsTab() {
   const [gonequietDays, setGoneQuietDays] = useState("30");
   const [numbersText, setNumbersText] = useState("");
   const [objective, setObjective] = useState("");
+  // "talk": the AI calls and talks from the objective. "message": each call says the message below and hangs up.
+  const [callKind, setCallKind] = useState<"talk" | "message">("talk");
+  const [message, setMessage] = useState("");
+  const [repeat, setRepeat] = useState(true);
+  const briefReady = callKind === "message" ? message.trim() : objective.trim();
   const [scripts, setScripts] = useState<CallScript[]>([]);
   const [callScriptId, setCallScriptId] = useState<string | null>(null);
   const [purpose, setPurpose] = useState<CallCampaignPurpose | "">("");
@@ -81,12 +98,12 @@ export function CallCampaignsTab() {
   const audienceParams = (): Record<string, unknown> => {
     if (audience === "by_tag") return { tag };
     if (audience === "gone_quiet") return { days: Number(gonequietDays) || 30 };
-    if (audience === "numbers") return { numbers: parseNumberList(numbersText) };
+    if (audience === "numbers") return { numbers: numberLines(numbersText) };
     return {};
   };
 
   useEffect(() => {
-    if (!audience || !objective.trim()) {
+    if (!audience || !briefReady) {
       setPreviewData(null);
       return;
     }
@@ -94,7 +111,7 @@ export function CallCampaignsTab() {
       setPreviewData(null);
       return;
     }
-    if (audience === "numbers" && parseNumberList(numbersText).length === 0) {
+    if (audience === "numbers" && numberLines(numbersText).length === 0) {
       setPreviewData(null);
       return;
     }
@@ -108,7 +125,8 @@ export function CallCampaignsTab() {
           name: name || "Untitled",
           audience,
           audience_params: audienceParams(),
-          objective,
+          objective: callKind === "message" ? "" : objective,
+          message: callKind === "message" ? message : undefined,
         });
         if (!cancelled) setPreviewData(result);
       } catch (err) {
@@ -125,7 +143,7 @@ export function CallCampaignsTab() {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audience, tag, gonequietDays, numbersText, objective]);
+  }, [audience, tag, gonequietDays, numbersText, objective, callKind, message]);
 
   const handleLaunch = async () => {
     if (!audience || !purpose) return;
@@ -136,8 +154,10 @@ export function CallCampaignsTab() {
         name: name.trim() || "Untitled call campaign",
         audience,
         audience_params: audienceParams(),
-        objective: objective.trim(),
-        call_script_id: callScriptId ?? undefined,
+        objective: callKind === "message" ? "" : objective.trim(),
+        message: callKind === "message" ? message.trim() : undefined,
+        repeat: callKind === "message" ? repeat : undefined,
+        call_script_id: callKind === "message" ? undefined : callScriptId ?? undefined,
         purpose,
         connection_id: fromNumber || undefined,
       });
@@ -147,6 +167,7 @@ export function CallCampaignsTab() {
       setAudience(null);
       setNumbersText("");
       setObjective("");
+      setMessage("");
       setCallScriptId(null);
       setPurpose("");
       setPreviewData(null);
@@ -253,7 +274,8 @@ export function CallCampaignsTab() {
                   className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white focus:border-cyan-500 focus:outline-none font-mono resize-none"
                 />
                 <p className="text-[11px] text-os-text-dim">
-                  One number per line, or separated by commas (up to 25). Only these numbers are
+                  One number per line (up to 200). For a message call, put a name on the same line to use
+                  it as {"{name}"}: &quot;Rahul, 98765 43210&quot;. Only these numbers are
                   called - nobody else in your customer list. A number that is not a customer yet
                   is saved as one when you launch.
                 </p>
@@ -299,6 +321,51 @@ export function CallCampaignsTab() {
           )}
 
           <div>
+            <label className="block text-xs font-mono uppercase text-os-text-dim mb-2">What the call does</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {([
+                ["talk", "KROVA talks with them", "Opens with your objective and answers what they say."],
+                ["message", "Says a message, then hangs up", "Your exact words, once or twice. No conversation."],
+              ] as const).map(([kind, title, hint]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setCallKind(kind)}
+                  className={`text-left px-4 py-3 rounded-xl border text-xs cursor-pointer ${
+                    callKind === kind ? "border-cyan-500 bg-cyan-500/10 text-white" : "border-white/[0.12] text-os-text-dim hover:text-white"
+                  }`}
+                >
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block mt-1 text-[11px] text-os-text-dim">{hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {callKind === "message" && (
+            <div>
+              <label className="block text-xs font-mono uppercase text-os-text-dim mb-2">Message to say</label>
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={3}
+                maxLength={400}
+                placeholder={"Namaste, aapka bachcha {name} aaj coaching nahi aaya. Dhanyavaad."}
+                className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/[0.12] text-xs text-white focus:border-cyan-500 focus:outline-none resize-none"
+              />
+              <label className="mt-2 flex items-center gap-2 text-xs text-os-text-dim cursor-pointer">
+                <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+                Say it twice, so it is not missed
+              </label>
+              <p className="text-[11px] text-os-text-dim mt-1.5">
+                Read out in KROVA&apos;s voice, exactly as written, then the call ends. {"{name}"} is replaced by the
+                name written beside each number, or left out when there is none.
+              </p>
+            </div>
+          )}
+
+          {callKind === "talk" && (
+          <div>
             <label className="block text-xs font-mono uppercase text-os-text-dim mb-2">
               Objective - a brief, not a script
             </label>
@@ -315,8 +382,9 @@ export function CallCampaignsTab() {
               customer - never invents a figure or date that isn't real.
             </p>
           </div>
+          )}
 
-          {scripts.length > 0 && (
+          {callKind === "talk" && scripts.length > 0 && (
             <div>
               <label className="block text-xs font-mono uppercase text-os-text-dim mb-2">
                 Run a fixed script instead? (optional)

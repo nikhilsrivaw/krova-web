@@ -497,7 +497,7 @@ export default function CampaignsPage() {
                       className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.12] text-xs text-white focus:border-brass focus:outline-none font-mono resize-none"
                     />
                     <p className="text-[11px] text-os-text-dim">
-                      One number per line, or separated by commas (up to 25). Only these numbers
+                      One number per line, or separated by commas (up to 200). Only these numbers
                       get the message - nobody else in your customer list. Only enter people who
                       have agreed to hear from you; a number you add that is not a customer yet is
                       saved as one when you send.

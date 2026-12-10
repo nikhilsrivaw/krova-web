@@ -2935,6 +2935,10 @@ export type CallCampaignRequest = {
   audience: AudienceKey;
   audience_params?: Record<string, unknown>;
   objective: string;
+  /** A message-only campaign: each call says this and hangs up - no conversation. "{name}" = the name typed beside each number. */
+  message?: string;
+  /** Say the message twice. */
+  repeat?: boolean;
   /** Set to run a fixed CallScript instead of an improvised call. */
   call_script_id?: string;
   /** Must match the series of the number used (service = 080/022, promotional = 140). */
@@ -2966,6 +2970,9 @@ export type CallCampaign = {
   audience: string;
   audience_label: string;
   objective: string;
+  /** Set for a message-only campaign. */
+  message?: string | null;
+  repeat?: boolean;
   call_script_id: string | null;
   purpose?: CallCampaignPurpose | null;
   connection_id?: string | null;
