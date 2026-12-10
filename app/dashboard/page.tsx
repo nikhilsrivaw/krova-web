@@ -65,6 +65,8 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [moneyHidden, setMoneyHidden] = useState(false);
+  // CUSTOMER_MEMORY_AI off: no promises are read from chats, so there is no AI review queue to count.
+  const [memoryAi, setMemoryAi] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -78,7 +80,10 @@ export default function DashboardPage() {
       const supervisor = me?.role === "owner" || me?.role === "admin";
       // The owner can keep business totals from team members (Team page) - then they are not asked for.
       const seeMoney = can(me, "see_money");
-      if (mounted) setMoneyHidden(!seeMoney);
+      if (mounted) {
+        setMoneyHidden(!seeMoney);
+        setMemoryAi(me?.memory_ai !== false);
+      }
       const [sumRes, draftsRes, overdueRes, overRes, readinessRes] = await Promise.allSettled([
         seeMoney ? ledger.summary() : Promise.reject(new Error("skipped")),
         approvals.list("pending"),
@@ -137,6 +142,7 @@ export default function DashboardPage() {
         pendingCount={pendingCount}
         openCount={openCount}
         unconfirmedCount={unconfirmedCount}
+        showUnconfirmed={memoryAi}
         pendingDrafts={pendingDrafts}
         overdueCommitments={overdueCommitments}
         overview={overview}

@@ -18,6 +18,8 @@ interface DashboardOverviewProps {
   pendingCount: number;
   openCount: number;
   unconfirmedCount: number;
+  /** False when chats are no longer read for promises (CUSTOMER_MEMORY_AI off) - the review tile is left out. */
+  showUnconfirmed?: boolean;
   pendingDrafts: MessageDraft[];
   overdueCommitments: Commitment[];
   overview: AnalyticsOverview | null;
@@ -96,7 +98,7 @@ function DraftText({ body }: { body: string | null }) {
 
 /** Presentation only. Request scopes, review limits and financial calculations stay in the page. */
 export function DashboardOverview({
-  owedToUs, moneyHidden = false, overduePaise, overdueCount, pendingCount, openCount, unconfirmedCount,
+  owedToUs, moneyHidden = false, overduePaise, overdueCount, pendingCount, openCount, unconfirmedCount, showUnconfirmed = true,
   pendingDrafts, overdueCommitments, overview, waReadiness, isLoading, loadError, expiryUrgency, channelMeta,
 }: DashboardOverviewProps) {
   return (
@@ -148,16 +150,16 @@ export function DashboardOverview({
             <div className="min-w-0 max-w-full"><p className="text-xs font-medium text-os-text-dim">Overdue receivables</p><p className="mt-1.5 break-words text-2xl font-medium tracking-tight text-rose-300 tabular-nums">{isLoading ? <Skeleton className="h-8 w-28" /> : moneyHidden ? "—" : formatPaise(overduePaise)}</p></div>
             <div className="flex items-center gap-3"><span className="text-right text-xs leading-5 text-os-text-dim">{isLoading ? "Loading commitments…" : moneyHidden ? <>Open the ledger<br />for your customers</> : <>{overdueCount} promises<br />past their deadline</>}</span><ArrowUpRight className="h-4 w-4 text-os-text-dim transition-colors group-hover:text-teal-bright" aria-hidden="true" /></div>
           </Link>
-          <Link href="/approvals" className="workspace-panel group min-w-0 p-4 transition-colors hover:border-white/20 sm:p-5">
+          <Link href="/approvals" className={`workspace-panel group min-w-0 p-4 transition-colors hover:border-white/20 sm:p-5${showUnconfirmed ? "" : " col-span-2"}`}>
             <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-os-text-dim">Drafts to review</p><ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-os-text-dim group-hover:text-teal-bright" aria-hidden="true" /></div>
             <p className="mt-3 text-3xl font-medium tracking-tight text-white tabular-nums">{isLoading ? <Skeleton className="h-9 w-12" /> : pendingCount}</p>
             <p className="mt-2 text-[11px] leading-5 text-os-text-dim">Replies in this preview</p>
           </Link>
-          <Link href="/ledger" className="workspace-panel group min-w-0 p-4 transition-colors hover:border-white/20 sm:p-5">
+          {showUnconfirmed && <Link href="/ledger" className="workspace-panel group min-w-0 p-4 transition-colors hover:border-white/20 sm:p-5">
             <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-os-text-dim">Needs confirmation</p><ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-os-text-dim group-hover:text-teal-bright" aria-hidden="true" /></div>
             <p className="mt-3 text-3xl font-medium tracking-tight text-white tabular-nums">{isLoading ? <Skeleton className="h-9 w-12" /> : unconfirmedCount}</p>
             <p className="mt-2 text-[11px] leading-5 text-os-text-dim">Promises awaiting review</p>
-          </Link>
+          </Link>}
         </div>
       </section>
 

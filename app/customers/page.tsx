@@ -846,17 +846,18 @@ export default function CustomersPage() {
                 </div>
               </GlassCard>
 
-              {/* AI Compressed Profile Summary */}
+              {/* AI Compressed Profile Summary - only when there is one (none is sent once CUSTOMER_MEMORY_AI is off) */}
+              {selectedCustomer.summary && (
               <div>
                 <h4 className="text-xs font-mono uppercase text-brass-bright font-semibold mb-2 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   AI Compressed Profile
                 </h4>
                 <div className="p-4 rounded-xl bg-brass/10 border border-brass/20 text-xs text-white/90 leading-relaxed font-sans">
-                  {selectedCustomer.summary ||
-                    "Customer interacts primarily through WhatsApp. Responses indicate steady engagement with low dispute probability."}
+                  {selectedCustomer.summary}
                 </div>
               </div>
+              )}
 
               {/* Identity & Channels */}
               <div>

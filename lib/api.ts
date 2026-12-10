@@ -3545,6 +3545,8 @@ export type UserProfile = {
   /** The plan's key, and what it leaves out (shared/billing/features.py): "website_chat", "feedback", "analytics", "ask_krova", "team_routing". */
   plan?: string | null;
   locked_features?: string[];
+  /** CUSTOMER_MEMORY_AI: false when chats are no longer read for promises, chat signals and customer summaries - hide those. */
+  memory_ai?: boolean;
   // Whether shared/care/commitment_deadline_calls.py's proactive voice
   // calls are on for this business - opt-in, off by default.
   proactive_deadline_calls_enabled: boolean;

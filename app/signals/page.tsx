@@ -70,6 +70,12 @@ const CAPABILITY_GATED: Partial<Record<SignalKind, Capability>> = {
   claim_status_changed: "tpa_claim_tracking",
 };
 
+// Kinds only ever found by reading the chats (shared/ai/signals.py). With the customer-memory AI off
+// (/auth/me memory_ai=false) nothing new can appear, so these cards and any old ones are hidden.
+const CHAT_KINDS: SignalKind[] = [
+  "complaint", "churn_risk", "praise", "competitor_mention", "bug", "feature_request", "demo_request", "pricing_question",
+];
+
 const SEVERITY_BADGE: Record<SignalSeverity, "rose" | "amber" | "default"> = {
   critical: "rose",
   warning: "amber",
@@ -105,6 +111,7 @@ export default function SignalsPage() {
   const [allSignals, setAllSignals] = useState<Signal[]>([]);
   const [customers, setCustomers] = useState<CustomerSummary[]>([]);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
+  const [memoryAi, setMemoryAi] = useState(true);
   const [kindFilter, setKindFilter] = useState<SignalKind | "all">("all");
   const [severityFilter, setSeverityFilter] = useState<SignalSeverity | "all">("all");
   const [isLoading, setIsLoading] = useState(true);
@@ -124,7 +131,10 @@ export default function SignalsPage() {
     const [signalsRes, customersRes, profileRes] = results;
     if (signalsRes.status === "fulfilled") setAllSignals(signalsRes.value);
     if (customersRes.status === "fulfilled") setCustomers(customersRes.value);
-    if (profileRes.status === "fulfilled") setCapabilities(profileRes.value.capabilities || []);
+    if (profileRes.status === "fulfilled") {
+      setCapabilities(profileRes.value.capabilities || []);
+      setMemoryAi(profileRes.value.memory_ai !== false);
+    }
 
     // Only the first two matter for the page's own error banner - a failed
     // capabilities fetch just means the kind grid falls back to "show
@@ -140,7 +150,8 @@ export default function SignalsPage() {
     loadData();
   }, []);
 
-  const filtered = allSignals.filter(
+  const shown = memoryAi ? allSignals : allSignals.filter((s) => !CHAT_KINDS.includes(s.kind));
+  const filtered = shown.filter(
     (s) => (kindFilter === "all" || s.kind === kindFilter) && (severityFilter === "all" || s.severity === severityFilter),
   );
 
@@ -175,9 +186,9 @@ export default function SignalsPage() {
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const s of allSignals) c[s.kind] = (c[s.kind] || 0) + 1;
+    for (const s of shown) c[s.kind] = (c[s.kind] || 0) + 1;
     return c;
-  }, [allSignals]);
+  }, [shown]);
 
   // What actually gets a card/filter button - universal kinds always,
   // capability-gated kinds only once this business has that capability,
@@ -187,12 +198,13 @@ export default function SignalsPage() {
   // when most verticals can only ever get 7-9 of them.
   const visibleKinds = useMemo(() => {
     return (Object.keys(KIND_META) as SignalKind[]).filter((kind) => {
+      if (!memoryAi && CHAT_KINDS.includes(kind)) return false;
       if (UNIVERSAL_KINDS.includes(kind)) return true;
       const needsCapability = CAPABILITY_GATED[kind];
       if (needsCapability) return capabilities.includes(needsCapability);
       return (counts[kind] || 0) > 0;
     });
-  }, [capabilities, counts]);
+  }, [capabilities, counts, memoryAi]);
 
   return (
     <AppLayout

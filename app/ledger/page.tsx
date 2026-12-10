@@ -31,6 +31,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { useRole } from "@/lib/useRole";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import {
+  account,
   ledger,
   templates as templatesApi,
   formatPaise,
@@ -66,6 +67,8 @@ export default function LedgerPage() {
   const [summary, setSummary] = useState<LedgerSummary | null>(null);
   const [commitments, setCommitments] = useState<Commitment[]>([]);
   const [filter, setFilter] = useState<FilterType>("all");
+  // CUSTOMER_MEMORY_AI off: chats are no longer read for promises, so the AI's "needs review" queue is hidden.
+  const [memoryAi, setMemoryAi] = useState(true);
   const [selectedCommitment, setSelectedCommitment] = useState<CommitmentDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
@@ -159,6 +162,14 @@ export default function LedgerPage() {
     loadLedger();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
+
+  useEffect(() => {
+    account.profile().then((p) => {
+      const on = p.memory_ai !== false;
+      setMemoryAi(on);
+      if (!on) setFilter((f) => (f === "unconfirmed" ? "all" : f));
+    }).catch(() => {});
+  }, []);
 
   const handleConfirm = async (id: string) => {
     setActionError(null);
@@ -271,7 +282,7 @@ export default function LedgerPage() {
           <MetricCard
             title="Owed to You"
             value={formatPaise(summary?.owed_to_us_paise ?? 0)}
-            subtitle="Receivables extracted by AI"
+            subtitle={memoryAi ? "Receivables extracted by AI" : "Receivables on record"}
             icon={ArrowDownLeft}
             accentColor="emerald"
           />
@@ -293,6 +304,7 @@ export default function LedgerPage() {
             badgeText="Urgent"
           />
 
+          {memoryAi && (
           <MetricCard
             title="Needs Review"
             value={summary?.unconfirmed_count ?? 0}
@@ -301,12 +313,13 @@ export default function LedgerPage() {
             accentColor="amber"
             badgeText="Quarantine"
           />
+          )}
         </div>
         )}
 
         {/* Filter Navigation Tabs */}
         <div className="workspace-tabs border-b border-white/[0.08]">
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => memoryAi || f.key !== "unconfirmed").map((f) => (
             <button
               key={f.key}
               type="button"
@@ -323,7 +336,7 @@ export default function LedgerPage() {
         </div>
 
         {/* Unconfirmed AI Extractions Quarantine Bucket (If viewing All or Unconfirmed) */}
-        {(filter === "all" || filter === "unconfirmed") && unconfirmedList.length > 0 && (
+        {memoryAi && (filter === "all" || filter === "unconfirmed") && unconfirmedList.length > 0 && (
           <div className="p-5 rounded-2xl border border-amber-500/30 bg-amber-950/20 space-y-3">
             <div className="workspace-card-heading justify-between">
               <div className="flex items-center gap-2.5">
