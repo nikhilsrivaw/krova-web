@@ -368,7 +368,7 @@ function NewCampaignCard({ onLaunched }: { onLaunched: (row: { id: string; chann
             value={opening}
             maxLength={300}
             onChange={(e) => setOpening(e.target.value)}
-            placeholder="Namaste, main Gurukul se Nikhil bol raha hoon, aapka feedback lena tha."
+            placeholder="Namaste, main Sunrise Classes se Priya bol rahi hoon, aapka feedback lena tha."
             className={field}
           />
           <p className="text-[11px] text-os-text-dim mt-1.5">
