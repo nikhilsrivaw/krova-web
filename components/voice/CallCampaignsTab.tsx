@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
-  parseNumberList,
+  numberLines,
   callCampaigns,
   callScripts,
   voice,
@@ -29,17 +29,6 @@ const STATUS_VARIANT: Record<CallCampaign["status"], "emerald" | "amber" | "rose
   failed: "rose",
 };
 
-/**
- * The typed list, one entry per line. A line with a name ("Rahul, 98765 43210") stays whole so the name reaches the
- * message; a line of numbers only may still hold several, split by commas or semicolons, as before.
- */
-function numberLines(raw: string): string[] {
-  return raw
-    .split(/\n+/)
-    .flatMap((line) => (/[A-Za-z\u0900-\u097F]/.test(line) ? [line] : parseNumberList(line)))
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
 
 export function CallCampaignsTab() {
   const [audiences, setAudiences] = useState<AudienceSegment[]>([]);

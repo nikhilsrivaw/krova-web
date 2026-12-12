@@ -19,7 +19,7 @@ import { Modal } from "@/components/ui/Modal";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import { CallCampaignsTab } from "@/components/voice/CallCampaignsTab";
 import {
-  parseNumberList,
+  numberLines,
   campaigns,
   templates,
   crm,
@@ -175,7 +175,7 @@ export default function CampaignsPage() {
     );
   }, [selectedTemplateName]);
 
-  const manualNumbers = parseNumberList(numbersText);
+  const manualNumbers = numberLines(numbersText);
   const audienceParams =
     selectedAudience === "by_tag" && audienceTag
       ? { tag: audienceTag }
@@ -497,8 +497,9 @@ export default function CampaignsPage() {
                       className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.12] text-xs text-white focus:border-brass focus:outline-none font-mono resize-none"
                     />
                     <p className="text-[11px] text-os-text-dim">
-                      One number per line, or separated by commas (up to 200). Only these numbers
-                      get the message - nobody else in your customer list. Only enter people who
+                      One number per line (up to 200). To put a name in the message, write it on the
+                      same line - &quot;Rahul, 98765 43210&quot; - and map a variable to <span className="font-mono">name</span> below.
+                      Only these numbers get the message - nobody else in your customer list. Only enter people who
                       have agreed to hear from you; a number you add that is not a customer yet is
                       saved as one when you send.
                     </p>
