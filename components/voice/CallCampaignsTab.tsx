@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PhoneOutgoing, AlertTriangle } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import NameNumberRows, { filledRows, type NumberRow } from "@/components/campaigns/NameNumberRows";
+import ContactFileUpload from "@/components/campaigns/ContactFileUpload";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -97,7 +98,13 @@ export function CallCampaignsTab() {
   const audienceParams = (): Record<string, unknown> => {
     if (audience === "by_tag") return { tag };
     if (audience === "gone_quiet") return { days: Number(gonequietDays) || 30 };
-    if (audience === "numbers") return { numbers: numberLines(numbersText) };
+    if (audience === "numbers") {
+      // An uploaded list's other columns, per number, for {Header} in the message or questions.
+      const fields = filledRows(numberRows).filter((r) => r.fields);
+      return fields.length
+        ? { numbers: numberLines(numbersText), row_fields: Object.fromEntries(fields.map((r) => [r.number.trim(), r.fields])) }
+        : { numbers: numberLines(numbersText) };
+    }
     return {};
   };
 
@@ -267,6 +274,10 @@ export function CallCampaignsTab() {
             )}
             {audience === "numbers" && (
               <div className="mt-2 space-y-1.5">
+                <ContactFileUpload
+                  boxes={callKind === "talk" ? [] : ["Name - said as {name}"]}
+                  onRows={setNumberRows}
+                />
                 <NameNumberRows
                   rows={numberRows}
                   onChange={setNumberRows}

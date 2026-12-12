@@ -19,6 +19,7 @@ import { Modal } from "@/components/ui/Modal";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import { CallCampaignsTab } from "@/components/voice/CallCampaignsTab";
 import NameNumberRows, { filledRows, type NumberRow } from "@/components/campaigns/NameNumberRows";
+import ContactFileUpload from "@/components/campaigns/ContactFileUpload";
 import {
   campaigns,
   templates,
@@ -502,6 +503,7 @@ export default function CampaignsPage() {
                 )}
                 {selectedAudience === "numbers" && (
                   <div className="mt-2.5 space-y-1.5">
+                    <ContactFileUpload boxes={rowColumns} onRows={setNumberRows} />
                     <NameNumberRows rows={numberRows} onChange={setNumberRows} columns={rowColumns} />
                     {rowColumns.length > 0 && selectedTemplate && (
                       <p className="text-[11px] text-os-text-dim">

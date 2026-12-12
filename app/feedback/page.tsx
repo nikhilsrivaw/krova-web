@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import NameNumberRows, { filledRows, type NumberRow } from "@/components/campaigns/NameNumberRows";
+import ContactFileUpload from "@/components/campaigns/ContactFileUpload";
 import {
   callCampaigns, campaigns, feedbackCampaigns, templates,
   type AudienceKey, type AudienceSegment, type CallCampaignPurpose, type CallFeedbackResults,
@@ -222,8 +223,14 @@ function NewCampaignCard({ onLaunched }: { onLaunched: (row: { id: string; chann
     if (audience === "by_tag") return { tag: tag.trim() };
     if (audience === "gone_quiet") return { days: Number(quietDays) || 30 };
     if (audience !== "numbers") return undefined;
-    if (channel === "call") return { numbers: lines };
+    // An uploaded list's other columns, per number, for {Header} in the questions.
+    const withFields = typed.filter((r) => r.fields);
+    const rowFields = withFields.length
+      ? { row_fields: Object.fromEntries(withFields.map((r) => [r.number.trim(), r.fields])) }
+      : {};
+    if (channel === "call") return { numbers: lines, ...rowFields };
     return {
+      ...rowFields,
       numbers: lines,
       row_values: Object.fromEntries(typed.map((r) => [r.number.trim(), templateVars.map((_, i) => (r.cells[i + 1] || "").trim())])),
       row_count: templateVars.length,
@@ -427,6 +434,7 @@ function NewCampaignCard({ onLaunched }: { onLaunched: (row: { id: string; chann
 
       {audience === "numbers" && (
         <div className="space-y-1.5">
+          <ContactFileUpload boxes={columns} onRows={setRows} />
           <NameNumberRows rows={rows} onChange={setRows} columns={columns} focusClass="focus:border-emerald-500" />
           <p className="text-[11px] text-os-text-dim">
             Your own number is the safest way to test. Paste a whole list (one person per line) into any box and it fills

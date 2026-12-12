@@ -3019,6 +3019,27 @@ export const callCampaigns = {
   feedback: (id: string) => api.get<CallFeedbackResults>(`/call-campaigns/${id}/feedback`),
 };
 
+export type ContactFileResult = {
+  columns: string[];
+  phone_column: string;
+  /** Every column that could hold the phone, best first. */
+  phone_columns: string[];
+  name_column: string | null;
+  rows: { phone: string; values: Record<string, string> }[];
+  skipped: { line: number; reason: string }[];
+  total_lines: number;
+};
+
+export const contactFiles = {
+  /** CSV, Excel or a sheet's text: the phone column found, every other column kept by its header. Nothing is saved. */
+  parse: (file: File, phoneColumn?: string) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (phoneColumn) formData.append("phone_column", phoneColumn);
+    return api.post<ContactFileResult>("/contact-files/parse", formData, true);
+  },
+};
+
 export type FeedbackCampaignRow = {
   id: string;
   channel: "call" | "whatsapp";

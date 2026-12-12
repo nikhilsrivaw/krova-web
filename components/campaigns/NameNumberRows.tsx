@@ -7,7 +7,12 @@
  * (a line's number is found wherever it sits; the rest of the line, split on commas or tabs, fills the other boxes).
  */
 
-export type NumberRow = { number: string; cells: string[] };
+export type NumberRow = {
+  number: string;
+  cells: string[];
+  /** Every column of an uploaded list for this number, by header - said where the text has {Header}. */
+  fields?: Record<string, string>;
+};
 
 export const MAX_ROWS = 200;
 const NUMBER = /\+?\d[\d\s-]{8,}\d/;
@@ -52,8 +57,8 @@ export default function NameNumberRows({
 }) {
   const width = columns.length;
   // Always one cell per column, even after the template (and so its columns) changed.
-  const shown = (rows.length ? rows : [emptyRow(width)]).map((r) => ({
-    number: r.number,
+  const shown: NumberRow[] = (rows.length ? rows : [emptyRow(width)]).map((r) => ({
+    ...r,
     cells: Array.from({ length: width }, (_, i) => r.cells[i] || ""),
   }));
 
