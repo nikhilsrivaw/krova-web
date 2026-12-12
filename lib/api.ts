@@ -2955,6 +2955,8 @@ export type CallCampaignRequest = {
   repeat?: boolean;
   /** A feedback campaign: the business's own questions, asked in this order. */
   questions?: string[];
+  /** A feedback call's own first line, said before question 1. Empty: "Hello, this is <business>, calling for your feedback." */
+  opening?: string;
   /** Set to run a fixed CallScript instead of an improvised call. */
   call_script_id?: string;
   /** Must match the series of the number used (service = 080/022, promotional = 140). */

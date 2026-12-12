@@ -192,6 +192,7 @@ function NewCampaignCard({ onLaunched }: { onLaunched: (row: { id: string; chann
   const [quietDays, setQuietDays] = useState("30");
   const [rows, setRows] = useState<NumberRow[]>([]);
   const [questions, setQuestions] = useState<string[]>(["", ""]);
+  const [opening, setOpening] = useState("");
   const [purpose, setPurpose] = useState<CallCampaignPurpose | "">("service");
   const [allTemplates, setAllTemplates] = useState<Template[]>([]);
   const [templateName, setTemplateName] = useState("");
@@ -287,6 +288,7 @@ function NewCampaignCard({ onLaunched }: { onLaunched: (row: { id: string; chann
       if (channel === "call") {
         const created = await callCampaigns.create({
           name: name.trim(), audience, audience_params: audienceParams(), objective: "", questions: asked,
+          opening: opening.trim() || undefined,
           purpose: purpose || undefined,
         });
         await callCampaigns.send(created.id);
@@ -355,6 +357,23 @@ function NewCampaignCard({ onLaunched }: { onLaunched: (row: { id: string; chann
             WhatsApp lets a business start a chat only with a template Meta has approved, so the first question is a
             template (make one on the WhatsApp page, e.g. &quot;Namaste! {"{{1}}"} ki class kaisi lag rahi hai? 1 se 5 mein
             batayiye.&quot;). Each reply then gets the next question below, in the chat.
+          </p>
+        </div>
+      )}
+
+      {channel === "call" && (
+        <div>
+          <span className={label}>Opening line - the first thing the person hears</span>
+          <input
+            value={opening}
+            maxLength={300}
+            onChange={(e) => setOpening(e.target.value)}
+            placeholder="Namaste, main Gurukul se Nikhil bol raha hoon, aapka feedback lena tha."
+            className={field}
+          />
+          <p className="text-[11px] text-os-text-dim mt-1.5">
+            Question 1 is asked right after it. Left empty, the call says: &quot;Hello, this is (your business name from
+            Settings), calling for your feedback.&quot;
           </p>
         </div>
       )}
