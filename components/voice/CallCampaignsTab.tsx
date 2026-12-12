@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { PhoneOutgoing, AlertTriangle } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
+import NameNumberRows from "@/components/campaigns/NameNumberRows";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -255,18 +256,16 @@ export function CallCampaignsTab() {
             )}
             {audience === "numbers" && (
               <div className="mt-2 space-y-1.5">
-                <textarea
+                <NameNumberRows
                   value={numbersText}
-                  onChange={(e) => setNumbersText(e.target.value)}
-                  rows={3}
-                  placeholder={"Your own number is the safest way to test, e.g.\n+91 98765 43210"}
-                  className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white focus:border-cyan-500 focus:outline-none font-mono resize-none"
+                  onChange={setNumbersText}
+                  nameLabel={callKind === "message" ? "Name - said as {name}" : "Name (optional)"}
+                  focusClass="focus:border-cyan-500"
                 />
                 <p className="text-[11px] text-os-text-dim">
-                  One number per line (up to 200). For a message call, put a name on the same line to use
-                  it as {"{name}"}: &quot;Rahul, 98765 43210&quot;. Only these numbers are
-                  called - nobody else in your customer list. A number that is not a customer yet
-                  is saved as one when you launch.
+                  Your own number is the safest way to test. Paste a whole list into any box and it fills the rows.
+                  Only these numbers are called - nobody else in your customer list. A number that is not a customer
+                  yet is saved as one when you launch.
                 </p>
               </div>
             )}

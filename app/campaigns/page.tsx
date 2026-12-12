@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import { CallCampaignsTab } from "@/components/voice/CallCampaignsTab";
+import NameNumberRows from "@/components/campaigns/NameNumberRows";
 import {
   numberLines,
   campaigns,
@@ -489,19 +490,12 @@ export default function CampaignsPage() {
                 )}
                 {selectedAudience === "numbers" && (
                   <div className="mt-2.5 space-y-1.5">
-                    <textarea
-                      value={numbersText}
-                      onChange={(e) => setNumbersText(e.target.value)}
-                      rows={3}
-                      placeholder={"Your own number is the safest way to test, e.g.\n+91 98765 43210"}
-                      className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.12] text-xs text-white focus:border-brass focus:outline-none font-mono resize-none"
-                    />
+                    <NameNumberRows value={numbersText} onChange={setNumbersText} />
                     <p className="text-[11px] text-os-text-dim">
-                      One number per line (up to 200). To put a name in the message, write it on the
-                      same line - &quot;Rahul, 98765 43210&quot; - and map a variable to <span className="font-mono">name</span> below.
-                      Only these numbers get the message - nobody else in your customer list. Only enter people who
-                      have agreed to hear from you; a number you add that is not a customer yet is
-                      saved as one when you send.
+                      Your own number is the safest way to test. To say each person&apos;s name in the message, fill
+                      the Name box and map a template variable to <span className="font-mono">name</span> below.
+                      Paste a whole list into any box and it fills the rows. Only enter people who have agreed to
+                      hear from you; a number that is not a customer yet is saved as one when you send.
                     </p>
                   </div>
                 )}
