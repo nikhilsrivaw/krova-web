@@ -325,7 +325,7 @@ export function CallCampaignsTab() {
               {([
                 ["talk", "KROVA talks with them", "Opens with your objective and answers what they say."],
                 ["message", "Says a message, then hangs up", "Your exact words, once or twice. No conversation."],
-                ["feedback", "Asks your questions (feedback)", "One by one, in your order. Answers show on the Feedback page."],
+                ["feedback", "Asks your questions (feedback)", "One by one, in your order. Answers show on Feedback campaigns."],
               ] as const).map(([kind, title, hint]) => (
                 <button
                   key={kind}
@@ -519,8 +519,8 @@ export function CallCampaignsTab() {
                     <span>{c.failed_count} failed</span>
                   </div>
                   {c.feedback && (
-                    <Link href={`/feedback?campaign=${c.id}`} className="mt-1.5 inline-block text-[11px] text-cyan-400 hover:underline">
-                      See the answers on the Feedback page
+                    <Link href="/feedback-campaigns" className="mt-1.5 inline-block text-[11px] text-cyan-400 hover:underline">
+                      See the answers on Feedback campaigns
                     </Link>
                   )}
                 </div>

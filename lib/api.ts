@@ -2835,6 +2835,8 @@ export type CampaignRequest = {
    * business names it explicitly to keep the two associated.
    */
   flow_id?: string;
+  /** A feedback campaign: question 1 names what the template asks; the rest go in the chat one by one. */
+  feedback_questions?: string[];
 };
 
 export type RecipientPreview = {
@@ -3015,6 +3017,21 @@ export const callCampaigns = {
   list: () => api.get<CallCampaign[]>("/call-campaigns"),
 
   feedback: (id: string) => api.get<CallFeedbackResults>(`/call-campaigns/${id}/feedback`),
+};
+
+export type FeedbackCampaignRow = {
+  id: string;
+  channel: "call" | "whatsapp";
+  name: string;
+  status: string;
+  sent: number;
+  created_at: string;
+};
+
+export const feedbackCampaigns = {
+  list: () => api.get<FeedbackCampaignRow[]>("/feedback-campaigns"),
+  answers: (channel: "call" | "whatsapp", id: string) =>
+    api.get<CallFeedbackResults>(`/feedback-campaigns/${channel}/${id}`),
 };
 
 export type CallFeedbackResults = {

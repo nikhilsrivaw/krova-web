@@ -11,7 +11,6 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import {
-  callCampaigns, type CallCampaign, type CallFeedbackResults,
   feedback, type FeedbackAdded, type FeedbackResponse, type FeedbackRound, type FeedbackSettings, type FeedbackSettingsOut,
   type FeedbackStats,
 } from "@/lib/api";
@@ -88,8 +87,6 @@ function FeedbackPage() {
           </GlassCard>
         )}
 
-        <CallCampaignAnswers />
-
         <div className="flex gap-1.5 flex-wrap">
           {SHOW.map((t) => (
             <button key={t.key} type="button" onClick={() => setShow(t.key)}
@@ -132,118 +129,6 @@ function FeedbackPage() {
         )}
       </div>
     </AppLayout>
-  );
-}
-
-/**
- * Feedback from call campaigns that ask the business's own questions (Voice -> Call campaigns -> "Asks your
- * questions"): pick one, see how many answered, the first question's 1-5 average, and each person's answers.
- */
-function CallCampaignAnswers() {
-  const [list, setList] = useState<CallCampaign[] | null>(null);
-  const [chosen, setChosen] = useState("");
-  const [results, setResults] = useState<CallFeedbackResults | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    callCampaigns
-      .list()
-      .then((all) => {
-        const mine = all.filter((c) => c.feedback);
-        setList(mine);
-        const asked = new URLSearchParams(window.location.search).get("campaign");
-        setChosen(mine.find((c) => c.id === asked)?.id ?? mine[0]?.id ?? "");
-      })
-      .catch(() => setList([]));
-  }, []);
-
-  useEffect(() => {
-    if (!chosen) {
-      setResults(null);
-      return;
-    }
-    setError(null);
-    callCampaigns
-      .feedback(chosen)
-      .then(setResults)
-      .catch((e) => {
-        setResults(null);
-        setError(e instanceof Error ? e.message : "Could not load the answers.");
-      });
-  }, [chosen]);
-
-  if (!list || list.length === 0) return null;
-  const spreadMax = results ? Math.max(1, ...Object.values(results.spread)) : 1;
-
-  return (
-    <GlassCard className="p-5 space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <PhoneCall className="w-4 h-4 text-teal" /> Feedback from call campaigns
-          </h3>
-          <p className="text-[11px] text-os-text-dim">Calls that asked your own questions, one by one.</p>
-        </div>
-        <select value={chosen} onChange={(e) => setChosen(e.target.value)} className={pick}>
-          {list.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} · {new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-            </option>
-          ))}
-        </select>
-      </div>
-      {error && <p className="text-xs text-rose-400">{error}</p>}
-      {!results ? (
-        !error && <Skeleton className="h-24 w-full" />
-      ) : (
-        <>
-          <div className="grid gap-3 grid-cols-3">
-            <Tile title="Average rating" value={<>{results.average ?? "-"} <Star className="w-5 h-5 text-amber-300 fill-amber-300" /></>} hint="from the first question" />
-            <Tile title="Answered" value={<>{results.answered}<span className="text-sm text-os-text-dim"> / {results.called}</span></>} hint="of the calls placed" />
-            <Tile title="Unhappy (1-2)" value={<span className="text-rose-400">{(results.spread["1"] || 0) + (results.spread["2"] || 0)}</span>} hint="worth a call back" />
-          </div>
-          {Object.values(results.spread).some(Boolean) && (
-            <div className="space-y-1.5">
-              {[5, 4, 3, 2, 1].map((r) => (
-                <div key={r} className="flex items-center gap-2 text-[11px] text-os-text-dim">
-                  <span className="w-6">{r}★</span>
-                  <span className="flex-1 h-2 rounded-full bg-white/[0.05] overflow-hidden">
-                    <span className={`block h-full ${r >= 4 ? "bg-emerald-500" : r === 3 ? "bg-amber-400" : "bg-rose-500"}`}
-                      style={{ width: `${(100 * (results.spread[String(r)] || 0)) / spreadMax}%` }} />
-                  </span>
-                  <span className="w-8 text-right">{results.spread[String(r)] || 0}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {results.rows.length === 0 ? (
-            <p className="text-xs text-os-text-dim">
-              No answers yet - they show here a minute after each call ends.
-            </p>
-          ) : (
-            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06]">
-              {results.rows.map((r, i) => (
-                <div key={i} className="px-4 py-3 flex items-start gap-3">
-                  <span className="w-16 shrink-0 pt-0.5">{face(r.rating)}</span>
-                  <span className="min-w-0 flex-1 space-y-1">
-                    <span className="block text-sm text-white font-semibold truncate">
-                      {r.customer_name || "Unnamed customer"}
-                      <span className="text-[11px] text-os-text-dim font-normal"> · {when(r.answered_at)}</span>
-                    </span>
-                    {r.answers.map((a) => (
-                      <span key={a.question} className="block text-[11px]">
-                        <span className="text-os-text-dim">{a.question}</span>
-                        <span className="block text-xs text-white/90">“{a.answer}”</span>
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-    </GlassCard>
   );
 }
 
