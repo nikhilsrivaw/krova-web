@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { PhoneOutgoing, AlertTriangle } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import NameNumberRows, { filledRows, type NumberRow } from "@/components/campaigns/NameNumberRows";
@@ -47,10 +48,14 @@ export function CallCampaignsTab() {
     .join("\n");
   const [objective, setObjective] = useState("");
   // "talk": the AI calls and talks from the objective. "message": each call says the message below and hangs up.
-  const [callKind, setCallKind] = useState<"talk" | "message">("talk");
+  // "feedback": each call asks the business's own questions in order; answers show on the Feedback page.
+  const [callKind, setCallKind] = useState<"talk" | "message" | "feedback">("talk");
+  const [questions, setQuestions] = useState<string[]>(["", ""]);
+  const askedQuestions = questions.map((q) => q.trim()).filter(Boolean);
   const [message, setMessage] = useState("");
   const [repeat, setRepeat] = useState(true);
-  const briefReady = callKind === "message" ? message.trim() : objective.trim();
+  const briefReady =
+    callKind === "message" ? message.trim() : callKind === "feedback" ? askedQuestions.length > 0 : objective.trim();
   const [scripts, setScripts] = useState<CallScript[]>([]);
   const [callScriptId, setCallScriptId] = useState<string | null>(null);
   const [purpose, setPurpose] = useState<CallCampaignPurpose | "">("");
@@ -119,7 +124,7 @@ export function CallCampaignsTab() {
           name: name || "Untitled",
           audience,
           audience_params: audienceParams(),
-          objective: callKind === "message" ? "" : objective,
+          objective: callKind === "talk" ? objective : "",
           message: callKind === "message" ? message : undefined,
         });
         if (!cancelled) setPreviewData(result);
@@ -137,7 +142,7 @@ export function CallCampaignsTab() {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audience, tag, gonequietDays, numbersText, objective, callKind, message]);
+  }, [audience, tag, gonequietDays, numbersText, objective, callKind, message, askedQuestions.length]);
 
   const handleLaunch = async () => {
     if (!audience || !purpose) return;
@@ -148,10 +153,11 @@ export function CallCampaignsTab() {
         name: name.trim() || "Untitled call campaign",
         audience,
         audience_params: audienceParams(),
-        objective: callKind === "message" ? "" : objective.trim(),
+        objective: callKind === "talk" ? objective.trim() : "",
         message: callKind === "message" ? message.trim() : undefined,
         repeat: callKind === "message" ? repeat : undefined,
-        call_script_id: callKind === "message" ? undefined : callScriptId ?? undefined,
+        questions: callKind === "feedback" ? askedQuestions : undefined,
+        call_script_id: callKind === "talk" ? callScriptId ?? undefined : undefined,
         purpose,
         connection_id: fromNumber || undefined,
       });
@@ -162,6 +168,7 @@ export function CallCampaignsTab() {
       setNumberRows([]);
       setObjective("");
       setMessage("");
+      setQuestions(["", ""]);
       setCallScriptId(null);
       setPurpose("");
       setPreviewData(null);
@@ -263,7 +270,7 @@ export function CallCampaignsTab() {
                 <NameNumberRows
                   rows={numberRows}
                   onChange={setNumberRows}
-                  columns={callKind === "message" ? ["Name - said as {name}"] : []}
+                  columns={callKind === "talk" ? [] : ["Name - said as {name}"]}
                   focusClass="focus:border-cyan-500"
                 />
                 <p className="text-[11px] text-os-text-dim">
@@ -314,10 +321,11 @@ export function CallCampaignsTab() {
 
           <div>
             <label className="block text-xs font-mono uppercase text-os-text-dim mb-2">What the call does</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {([
                 ["talk", "KROVA talks with them", "Opens with your objective and answers what they say."],
                 ["message", "Says a message, then hangs up", "Your exact words, once or twice. No conversation."],
+                ["feedback", "Asks your questions (feedback)", "One by one, in your order. Answers show on the Feedback page."],
               ] as const).map(([kind, title, hint]) => (
                 <button
                   key={kind}
@@ -352,6 +360,56 @@ export function CallCampaignsTab() {
               <p className="text-[11px] text-os-text-dim mt-1.5">
                 Read out in KROVA&apos;s voice, exactly as written, then the call ends. {"{name}"} is replaced by the
                 name written beside each number, or left out when there is none.
+              </p>
+            </div>
+          )}
+
+          {callKind === "feedback" && (
+            <div>
+              <label className="block text-xs font-mono uppercase text-os-text-dim mb-2">
+                Questions - asked one at a time, in this order
+              </label>
+              <div className="space-y-2">
+                {questions.map((q, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-os-text-dim w-5 shrink-0">{i + 1}.</span>
+                    <input
+                      value={q}
+                      maxLength={300}
+                      onChange={(e) => setQuestions((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
+                      placeholder={
+                        i === 0
+                          ? "{name} ki class kaisi lag rahi hai? 1 se 5 mein kitna denge?"
+                          : i === 1
+                            ? "Kya kuch behtar kar sakte hain?"
+                            : "Another question"
+                      }
+                      className="flex-1 px-3 py-2 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white focus:border-cyan-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setQuestions((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== i) : [""]))}
+                      className="w-5 text-os-text-dim hover:text-white text-sm"
+                      aria-label="Remove this question"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {questions.length < 8 && (
+                <button
+                  type="button"
+                  onClick={() => setQuestions((prev) => [...prev, ""])}
+                  className="mt-2 text-[11px] text-brass-bright hover:underline"
+                >
+                  + Add a question
+                </button>
+              )}
+              <p className="text-[11px] text-os-text-dim mt-1.5">
+                Make the first one a 1 to 5 rating - it becomes the average on the Feedback page. Each question is
+                asked in the person&apos;s own language; a busy person is thanked and the call ends. {"{name}"} is the
+                name written beside each number.
               </p>
             </div>
           )}
@@ -460,6 +518,11 @@ export function CallCampaignsTab() {
                     <span>{c.sent_count} placed</span>
                     <span>{c.failed_count} failed</span>
                   </div>
+                  {c.feedback && (
+                    <Link href={`/feedback?campaign=${c.id}`} className="mt-1.5 inline-block text-[11px] text-cyan-400 hover:underline">
+                      See the answers on the Feedback page
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>

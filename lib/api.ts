@@ -2951,6 +2951,8 @@ export type CallCampaignRequest = {
   message?: string;
   /** Say the message twice. */
   repeat?: boolean;
+  /** A feedback campaign: the business's own questions, asked in this order. */
+  questions?: string[];
   /** Set to run a fixed CallScript instead of an improvised call. */
   call_script_id?: string;
   /** Must match the series of the number used (service = 080/022, promotional = 140). */
@@ -2985,6 +2987,8 @@ export type CallCampaign = {
   /** Set for a message-only campaign. */
   message?: string | null;
   repeat?: boolean;
+  /** A feedback campaign: its answers are read with callCampaigns.feedback. */
+  feedback?: boolean;
   call_script_id: string | null;
   purpose?: CallCampaignPurpose | null;
   connection_id?: string | null;
@@ -3009,6 +3013,27 @@ export const callCampaigns = {
   send: (id: string) => api.post<CallCampaign>(`/call-campaigns/${id}/send`),
 
   list: () => api.get<CallCampaign[]>("/call-campaigns"),
+
+  feedback: (id: string) => api.get<CallFeedbackResults>(`/call-campaigns/${id}/feedback`),
+};
+
+export type CallFeedbackResults = {
+  campaign_id: string;
+  name: string;
+  questions: string[];
+  called: number;
+  answered: number;
+  average: number | null;
+  spread: Record<string, number>;
+  rows: {
+    customer_id: string | null;
+    customer_name: string | null;
+    /** The first answer read as 1-5, when it says one. */
+    rating: number | null;
+    answers: { question: string; answer: string }[];
+    summary: string | null;
+    answered_at: string;
+  }[];
 };
 
 // ── Call scripts (lead qualification / survey calling) ──────────────────────
