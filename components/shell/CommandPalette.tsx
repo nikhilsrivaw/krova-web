@@ -37,7 +37,7 @@ interface CommandPaletteProps {
 }
 
 const OWNER_ADMIN_ONLY = [
-  "/whatsapp", "/instagram", "/voice", "/website-chat", "/feedback", "/feedback-campaigns", "/automations", "/campaigns", "/analytics", "/billing", "/team",
+  "/whatsapp", "/instagram", "/voice", "/website-chat", "/feedback", "/automations", "/campaigns", "/analytics", "/billing", "/team",
   "/settings", "/products", "/forms", "/knowledge",
 ];
 
@@ -95,14 +95,8 @@ const COMMANDS = [
       },
       {
         title: "Go to Feedback",
-        subtitle: "Ratings and comments from customers",
+        subtitle: "Ask your own questions by call or WhatsApp, see the answers",
         href: "/feedback",
-        icon: Smile,
-      },
-      {
-        title: "Go to Feedback campaigns",
-        subtitle: "Ask your own questions by call or WhatsApp",
-        href: "/feedback-campaigns",
         icon: Smile,
       },
       {

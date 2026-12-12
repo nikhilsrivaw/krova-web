@@ -13,7 +13,6 @@ import {
   Globe,
   Headphones,
   Smile,
-  MessageSquareHeart,
   Users,
   UserPlus,
   BookOpen,
@@ -54,7 +53,7 @@ import { WorkspaceNav } from "./WorkspaceNav";
 
 // Pages a plan can leave out (Solo) - the key is shared/billing/features.py's.
 const PLAN_FEATURE_PAGES: Record<string, string> = {
-  "/website-chat": "website_chat", "/feedback": "feedback", "/feedback-campaigns": "feedback", "/analytics": "analytics",
+  "/website-chat": "website_chat", "/feedback": "feedback", "/analytics": "analytics",
 };
 
 interface SidebarProps {
@@ -246,13 +245,6 @@ export function AppSidebar({
       href: "/feedback",
       requiresRole: ["owner", "admin"],
       icon: Smile,
-      accent: "text-emerald-400",
-    },
-    {
-      label: "Feedback campaigns",
-      href: "/feedback-campaigns",
-      requiresRole: ["owner", "admin"],
-      icon: MessageSquareHeart,
       accent: "text-emerald-400",
     },
     {
