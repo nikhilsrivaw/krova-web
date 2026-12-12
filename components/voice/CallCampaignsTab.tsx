@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { PhoneOutgoing, AlertTriangle } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
-import NameNumberRows from "@/components/campaigns/NameNumberRows";
+import NameNumberRows, { filledRows, type NumberRow } from "@/components/campaigns/NameNumberRows";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -40,7 +40,11 @@ export function CallCampaignsTab() {
   const [audience, setAudience] = useState<AudienceKey | null>(null);
   const [tag, setTag] = useState("");
   const [gonequietDays, setGoneQuietDays] = useState("30");
-  const [numbersText, setNumbersText] = useState("");
+  const [numberRows, setNumberRows] = useState<NumberRow[]>([]);
+  // The rows as the lines the server reads: "Rahul, 98765 43210", or a bare number.
+  const numbersText = filledRows(numberRows)
+    .map((r) => (r.cells[0]?.trim() ? `${r.cells[0].trim()}, ${r.number.trim()}` : r.number.trim()))
+    .join("\n");
   const [objective, setObjective] = useState("");
   // "talk": the AI calls and talks from the objective. "message": each call says the message below and hangs up.
   const [callKind, setCallKind] = useState<"talk" | "message">("talk");
@@ -155,7 +159,7 @@ export function CallCampaignsTab() {
       setIsConfirmOpen(false);
       setName("");
       setAudience(null);
-      setNumbersText("");
+      setNumberRows([]);
       setObjective("");
       setMessage("");
       setCallScriptId(null);
@@ -257,9 +261,9 @@ export function CallCampaignsTab() {
             {audience === "numbers" && (
               <div className="mt-2 space-y-1.5">
                 <NameNumberRows
-                  value={numbersText}
-                  onChange={setNumbersText}
-                  nameLabel={callKind === "message" ? "Name - said as {name}" : "Name (optional)"}
+                  rows={numberRows}
+                  onChange={setNumberRows}
+                  columns={callKind === "message" ? ["Name - said as {name}"] : []}
                   focusClass="focus:border-cyan-500"
                 />
                 <p className="text-[11px] text-os-text-dim">

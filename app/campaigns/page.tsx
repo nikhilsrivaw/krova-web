@@ -18,9 +18,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, Skeleton } from "@/components/ui/EmptyState";
 import { CallCampaignsTab } from "@/components/voice/CallCampaignsTab";
-import NameNumberRows from "@/components/campaigns/NameNumberRows";
+import NameNumberRows, { filledRows, type NumberRow } from "@/components/campaigns/NameNumberRows";
 import {
-  numberLines,
   campaigns,
   templates,
   crm,
@@ -78,7 +77,8 @@ export default function CampaignsPage() {
   const [selectedAudience, setSelectedAudience] = useState<AudienceKey | "">("");
   const [audienceTag, setAudienceTag] = useState<string>("");
   // The "specific numbers" audience - what was typed, split into a list below.
-  const [numbersText, setNumbersText] = useState<string>("");
+  // Typed numbers, each with its own value for every {{n}} of the chosen template.
+  const [numberRows, setNumberRows] = useState<NumberRow[]>([]);
   // This page holds two separate tools: WhatsApp template broadcasts (below)
   // and outbound AI phone-call campaigns (components/voice/CallCampaignsTab).
   const [mode, setMode] = useState<"whatsapp" | "voice">("whatsapp");
@@ -176,12 +176,24 @@ export default function CampaignsPage() {
     );
   }, [selectedTemplateName]);
 
-  const manualNumbers = numberLines(numbersText);
+  // Typed numbers fill a plain template's {{n}} from the boxes beside each number (row:1, row:2...), not from
+  // customer records - whatever the template is about, for any business.
+  const typedValues = selectedAudience === "numbers" && !!selectedTemplate && !selectedTemplate.is_carousel;
+  const rowColumns = typedValues && selectedTemplate ? selectedTemplate.variables.map((_, i) => `{{${i + 1}}}`) : [];
+  const typedRows = filledRows(numberRows);
+  const manualNumbers = typedRows.map((r) => r.number.trim());
+  const sentMapping = typedValues ? variableMapping.map((_, i) => `row:${i + 1}`) : variableMapping;
   const audienceParams =
     selectedAudience === "by_tag" && audienceTag
       ? { tag: audienceTag }
       : selectedAudience === "numbers"
-        ? { numbers: manualNumbers }
+        ? {
+            numbers: manualNumbers,
+            row_values: Object.fromEntries(
+              typedRows.map((r) => [r.number.trim(), rowColumns.map((_, i) => (r.cells[i] || "").trim())]),
+            ),
+            row_count: rowColumns.length,
+          }
         : undefined;
 
   const carouselCardsPayload =
@@ -224,7 +236,7 @@ export default function CampaignsPage() {
           audience_params: audienceParams,
           template_name: selectedTemplate.name,
           template_language: selectedTemplate.language,
-          variable_mapping: variableMapping,
+          variable_mapping: sentMapping,
           carousel_cards: carouselCardsPayload,
         })
         .then((p) => {
@@ -247,7 +259,7 @@ export default function CampaignsPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    selectedAudience, audienceTag, numbersText, selectedTemplateName,
+    selectedAudience, audienceTag, JSON.stringify(numberRows), selectedTemplateName,
     JSON.stringify(variableMapping), JSON.stringify(cardMapping),
   ]);
 
@@ -308,7 +320,7 @@ export default function CampaignsPage() {
         audience_params: audienceParams,
         template_name: selectedTemplate.name,
         template_language: selectedTemplate.language,
-        variable_mapping: variableMapping,
+        variable_mapping: sentMapping,
         carousel_cards: carouselCardsPayload,
         flow_id: attachFlow && selectedFlowId ? selectedFlowId : undefined,
       });
@@ -490,11 +502,22 @@ export default function CampaignsPage() {
                 )}
                 {selectedAudience === "numbers" && (
                   <div className="mt-2.5 space-y-1.5">
-                    <NameNumberRows value={numbersText} onChange={setNumbersText} />
+                    <NameNumberRows rows={numberRows} onChange={setNumberRows} columns={rowColumns} />
+                    {rowColumns.length > 0 && selectedTemplate && (
+                      <p className="text-[11px] text-os-text-dim">
+                        Fill {rowColumns.join(", ")} of &quot;{selectedTemplate.name}&quot; for each number - each
+                        person gets their own values. A number with a box left empty is skipped.
+                      </p>
+                    )}
+                    {!selectedTemplate && (
+                      <p className="text-[11px] text-os-text-dim">
+                        Pick a template below - if it has {"{{1}}"}, {"{{2}}"}..., a box for each appears beside every
+                        number.
+                      </p>
+                    )}
                     <p className="text-[11px] text-os-text-dim">
-                      Your own number is the safest way to test. To say each person&apos;s name in the message, fill
-                      the Name box and map a template variable to <span className="font-mono">name</span> below.
-                      Paste a whole list into any box and it fills the rows. Only enter people who have agreed to
+                      Your own number is the safest way to test. Paste a whole list (from a sheet, one person per
+                      line) into any box and it fills the rows. Only enter people who have agreed to
                       hear from you; a number that is not a customer yet is saved as one when you send.
                     </p>
                   </div>
@@ -565,7 +588,12 @@ export default function CampaignsPage() {
               )}
 
               {/* Step 4: Variable mapping - which recipient field fills each {{n}} */}
-              {selectedTemplate && variableMapping.length > 0 && (
+              {selectedTemplate && variableMapping.length > 0 && typedValues && (
+                <p className="text-[11px] text-os-text-dim">
+                  4. Template variables: filled from the boxes beside each number above.
+                </p>
+              )}
+              {selectedTemplate && variableMapping.length > 0 && !typedValues && (
                 <div className="space-y-2">
                   <label className="block text-xs font-mono uppercase text-os-text-dim mb-1.5">
                     4. Map Template Variables to Recipient Fields:
